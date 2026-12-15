@@ -41,9 +41,15 @@ CLAUDE_LIVE="$HOME/.claude"
 # way a count cannot express: within two days you want the exact hour, beyond that
 # you want the day. See ~/development/backup/TODO/bug_infra_fileshare-restic-oom.md
 # task 1b.
-SNAPSHOT_HOURLY_HOURS=48       # keep EVERY snapshot newer than this
-SNAPSHOT_DAILY_DAYS=14         # beyond that, keep the newest one per day, this far back
-MAX_LIVE_ARCHIVES=24           # pre-restore live-*.tar.gz tarballs (unrelated to the above)
+# Overridable from the environment, in the same ${VAR:-default} form as SNAPSHOT_DIR_ROOT above and
+# for the same reason: the hourly job is installed by ansible (roles/tools/claude_snapshots), so the
+# host that needs a different retention should be able to say so in a variable instead of carrying a
+# patched copy of this script. The defaults are unchanged, so a host that sets nothing behaves exactly
+# as before. macbook-2019 sets a shorter window: 8 GB of disk, no Time Machine destination, and a
+# same-disk snapshot does not survive the failure that actually happens to these laptops.
+SNAPSHOT_HOURLY_HOURS="${SNAPSHOT_HOURLY_HOURS:-48}"   # keep EVERY snapshot newer than this
+SNAPSHOT_DAILY_DAYS="${SNAPSHOT_DAILY_DAYS:-14}"       # beyond that, keep the newest one per day, this far back
+MAX_LIVE_ARCHIVES="${MAX_LIVE_ARCHIVES:-24}"           # pre-restore live-*.tar.gz tarballs (unrelated to the above)
 # Conversation transcripts (~/.claude/projects/**/*.jsonl) are kept 90 days after
 # their last change. Was 14 until 2026-10-08, when the operator approved 90 ("ok to
 # 90"); Claude Code's own cleanupPeriodDays is set to 90 by ansible
