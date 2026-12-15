@@ -481,6 +481,24 @@ PYEOF
         <string>${SCRIPT_DIR}/claude-cli-tools</string>
         <string>--backup</string>
     </array>
+    <!-- The settings this job runs with, captured from the environment --setup ran in, so a host can
+         declare them instead of carrying a patched copy of this script. The Linux cron entry already
+         embeds CLAUDE_SNAPSHOTS for the same reason (ansible roles/tools/claude_snapshots); launchd
+         gives a job NO inherited environment at all, so without this dict the hourly run silently
+         falls back to the defaults however the host was configured. Effective values are written, not
+         only the ones that were set, so the plist records what the job will actually do. --setup is
+         idempotent and ansible re-runs it every deploy, so changing a value converges. -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>CLAUDE_SNAPSHOTS</key>
+        <string>${SNAPSHOT_DIR_ROOT}</string>
+        <key>SNAPSHOT_HOURLY_HOURS</key>
+        <string>${SNAPSHOT_HOURLY_HOURS}</string>
+        <key>SNAPSHOT_DAILY_DAYS</key>
+        <string>${SNAPSHOT_DAILY_DAYS}</string>
+        <key>MAX_LIVE_ARCHIVES</key>
+        <string>${MAX_LIVE_ARCHIVES}</string>
+    </dict>
     <key>StartInterval</key>
     <integer>3600</integer>
     <key>RunAtLoad</key>
