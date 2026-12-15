@@ -41,9 +41,15 @@ CLAUDE_LIVE="$HOME/.claude"
 # way a count cannot express: within two days you want the exact hour, beyond that
 # you want the day. See ~/development/backup/TODO/bug_infra_fileshare-restic-oom.md
 # task 1b.
-SNAPSHOT_HOURLY_HOURS=48       # keep EVERY snapshot newer than this
-SNAPSHOT_DAILY_DAYS=14         # beyond that, keep the newest one per day, this far back
-MAX_LIVE_ARCHIVES=24           # pre-restore live-*.tar.gz tarballs (unrelated to the above)
+# Overridable from the environment, in the same ${VAR:-default} form as SNAPSHOT_DIR_ROOT above and
+# for the same reason: the hourly job is installed by ansible (roles/tools/claude_snapshots), so the
+# host that needs a different retention should be able to say so in a variable instead of carrying a
+# patched copy of this script. The defaults are unchanged, so a host that sets nothing behaves exactly
+# as before. macbook-2019 sets a shorter window: 8 GB of disk, no Time Machine destination, and a
+# same-disk snapshot does not survive the failure that actually happens to these laptops.
+SNAPSHOT_HOURLY_HOURS="${SNAPSHOT_HOURLY_HOURS:-48}"   # keep EVERY snapshot newer than this
+SNAPSHOT_DAILY_DAYS="${SNAPSHOT_DAILY_DAYS:-14}"       # beyond that, keep the newest one per day, this far back
+MAX_LIVE_ARCHIVES="${MAX_LIVE_ARCHIVES:-24}"           # pre-restore live-*.tar.gz tarballs (unrelated to the above)
 # Conversation transcripts (~/.claude/projects/**/*.jsonl) are kept 90 days after
 # their last change. Was 14 until 2026-10-08, when the operator approved 90 ("ok to
 # 90"); Claude Code's own cleanupPeriodDays is set to 90 by ansible
@@ -475,6 +481,24 @@ PYEOF
         <string>${SCRIPT_DIR}/claude-cli-tools</string>
         <string>--backup</string>
     </array>
+    <!-- The settings this job runs with, captured from the environment --setup ran in, so a host can
+         declare them instead of carrying a patched copy of this script. The Linux cron entry already
+         embeds CLAUDE_SNAPSHOTS for the same reason (ansible roles/tools/claude_snapshots); launchd
+         gives a job NO inherited environment at all, so without this dict the hourly run silently
+         falls back to the defaults however the host was configured. Effective values are written, not
+         only the ones that were set, so the plist records what the job will actually do. --setup is
+         idempotent and ansible re-runs it every deploy, so changing a value converges. -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>CLAUDE_SNAPSHOTS</key>
+        <string>${SNAPSHOT_DIR_ROOT}</string>
+        <key>SNAPSHOT_HOURLY_HOURS</key>
+        <string>${SNAPSHOT_HOURLY_HOURS}</string>
+        <key>SNAPSHOT_DAILY_DAYS</key>
+        <string>${SNAPSHOT_DAILY_DAYS}</string>
+        <key>MAX_LIVE_ARCHIVES</key>
+        <string>${MAX_LIVE_ARCHIVES}</string>
+    </dict>
     <key>StartInterval</key>
     <integer>3600</integer>
     <key>RunAtLoad</key>
